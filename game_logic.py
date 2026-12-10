@@ -1,6 +1,3 @@
-from dataclasses import dataclass
-from enum import Enum
-from time import sleep
 from blackjack import *
 import random
 import uuid
@@ -42,49 +39,44 @@ class Game():
 
     
     def play(self):
-        playerstood = False
         while self.roundover == False:
             self.dealer.show()
             self.player.show()
             
-            if self.check_for_blackjack():
-                print("Round Over, Blackjack!")
-                self.payout()
+            if self.check_for_round_end():
+                print("Round Over")
+                self.round_end()
+                self.roundover = True
                 break
 
-            if playerstood == False:
+            while self.roundover == False:
                 player_input = input("Hit or Stand?(H/S)")
                 if player_input.lower().strip() == "h":
                     self.player.draw()
+                    self.dealer.show()
+                    self.player.show()
+                    if self.check_for_round_end():
+                        self.round_end()
+                        self.roundover = True
+                        break
+
                 
                 elif player_input.lower().strip() == "s":
-                    playerstood = True
                     while self.dealer.value() < 17 and self.roundover == False:
-                        self.dealer.reveal()
-                        self.dealer.draw()
                         print("Dealer Draws...")
-                        sleep(1)
-                    
+                        self.dealer.draw()
+                        self.dealer.reveal()
+                    self.round_end()
+                    self.roundover = True
+                    break
 
 
-    
-    def check_for_blackjack(self) -> bool:
-        if self.player.value() == 21:
-            if self.dealer.value() == 21:
-                self.dealer.reveal()
-                print("Push! Here's your bet back.")
-                return True
-                                
-            else:
-                self.dealer.reveal()
-                print("BLACKJACK BABY LET'S GO!!")
-                return True
-            
-        return False
-                
+    def check_for_21(self):
+        if any(x == 21 for x in [self.dealer.value(),self.player.value()]):
+                    return True 
 
-    def check_for_bust(self) -> bool:
-        if any(x > 21 for x in [self.dealer.value(),self.player.value()]):
+    def check_for_round_end(self) -> bool:
+        if any(x >= 21 for x in [self.dealer.value(),self.player.value()]):
             return True
 
     def get_higher_hand(self) -> Player | Dealer:
@@ -99,16 +91,30 @@ class Game():
         else:
             return (self.player)
 
-    def check_win_or_push(self) ->  str:
-        NotImplemented
+    def round_end(self):
+        self.roundover = True
+        self.dealer.reveal()
+        self.player.show()
 
-    def payout(self) -> int:
-        NotImplemented
+        if self.player.value() == self.dealer.value():
+            print("Push, here's your bet back")
+
+        elif self.dealer.value() == 21 and len(self.dealer.hand) == 2:
+            print(f"Dealer wins, I'll be taking that ${self.player.bet}")
+
+        elif self.player.value() == 21 and len(self.player.hand) == 2:
+            print(f"BLACKJACK BABY")
+
+        elif self.player.value() > 21:
+            print("You've Busted")
+
+        elif self.dealer.value() > 21:
+            print("Dealer busted, you win!")
+
+        elif self.dealer.value() > self.player.value():
+            print("Dealer Wins!")
+
+        elif self.player.value() > self.dealer.value():
+            print("You win!") 
 
 
-player = Player("PLAYERSTRING")
-
-game1 = Game(player)
-
-game1.setup()
-game1.play()

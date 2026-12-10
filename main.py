@@ -1,17 +1,26 @@
+from game_logic import *
+from blackjack import *
+
+player = Player("Quinn")
+
+game1 = Game(player)
+
+game1.setup()
+game1.play()
 
 
+# game1.dealer.hand = [Card(Rank.EIGHT,Suit.HEARTS),Card(Rank.NINE,Suit.CLUBS)]
+# game1.player.hand = [Card(Rank.JACK,Suit.HEARTS),Card(Rank.TEN,Suit.CLUBS)]
+# game1.round_end()
 
-if player:
-    player = player()
+# new game()
 
-new game()
+#     game.setup()
 
-    game.setup()
+#     game.loop()
 
-    game.loop()
+#     game.payout()
 
-    game.payout()
+#     game.end()
 
-    game.end()
-
-results.store()
+# results.store()

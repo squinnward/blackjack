@@ -1,100 +1,7 @@
 from dataclasses import dataclass
 from enum import Enum
 from time import sleep
-from game_logic import *
 import random
-
-
-def main():
-    deck1 = Deck()
-    player1 = Player("player")
-    dealer1 = Dealer()
-
-    game_should_end = False
-
-    while game_should_end == False:
-        player_input = input(f"Care for a round of blackjack, {player1}? (Y/N)")
-
-        if player_input.lower().strip() == "y":
-            round_over = False
-            game_setup(dealer1, player1, deck1)
-
-# #################### GAME LOOP
-            
-            player_stood = False
-            while round_over == False:
-                # Show Hands, check win/bust
-                dealer1.show()
-                player1.show()
-                
-                #check blackjack
-                if player1.value() == 21:
-                    if dealer1.value() == 21:
-                        dealer1.reveal()
-                        print("Push! Here's your bet back.")
-                        round_over = True
-                        break
-                    else:
-                        dealer1.reveal()
-                        print("BLACKJACK BABY LET'S GO!!")
-                        round_over = True
-                        break
-
-                #Hit or Stand?
-                if player_stood == False:
-                    player_input = input("Hit or Stand?(H/S)")
-                    if player_input.lower().strip() == "h":
-                        player1.draw()
-                    
-                    elif player_input.lower().strip() == "s":
-                        player_stood = True
-                        while dealer1.value() < 17 and round_over == False:
-                            dealer1.reveal()
-                            dealer1.draw()
-                            print("Dealer Draws...")
-                            sleep(1)
-
-                        if check_for_bust(dealer1, player1):
-                            dealer1.reveal()
-                            print(f"{get_higher_hand(dealer1, player1)} busted! {get_lower_hand(dealer1, player1)} Wins!")
-                            round_over = True
-                            break
-
-                        if dealer1.value() > player1.value():
-                            dealer1.reveal()
-                            player1.show()
-                            print("Dealer wins!")
-                            round_over = True
-                            break
-
-                        else:
-                            dealer1.reveal()
-                            player1.show()
-                            print(f"{player1} wins!")
-                            round_over = True
-                            break
-
-                    
-                if(check_for_bust(dealer1, player1)):
-                    dealer1.reveal()
-                    player1.show()
-                    print(f"{get_higher_hand(dealer1, player1)} busted! {get_lower_hand(dealer1, player1)} Wins!")
-                    round_over = True
-
-                
-
-
-# #################### GAME LOOP
-
-        elif player_input.lower().strip() == "n":
-            game_should_end = True
-
-        else:
-            print("Come again?")
-
-    print("See you again!")
-    
-
 
 class Rank(Enum):
     ACE = 1
@@ -192,6 +99,7 @@ class Player:
 
             elif player_bet <= self.money:
                 self.money -= player_bet
+                self.bet = player_bet
                 print(f"${player_bet} bet. you have ${self.money} left.")
                 bet_gotten = True
 
@@ -236,29 +144,6 @@ class Dealer:
                 self.activeDeck.append(card)
             self.hand.clear()
 
-def game_setup(dealer_obj: Dealer, player_obj: Player, deck_obj: Deck):
-    print("Excellent")
-
-    
-    dealer_obj.set_active_deck(deck_obj)
-    player_obj.set_active_deck(deck_obj)
-    dealer_obj.return_cards_to_deck()
-    player_obj.return_cards_to_deck()
-
-    #Shuffle
-    print("Shuffling...")
-    deck_obj.shuffle()
-    #Burn 1
-    print("Burning a card...")
-    burnt_card = deck_obj.draw()
-    print("OKAY!")
-    # Collect bets
-    print("How much you wanna bet?")
-    player_obj.get_player_bet()
-    # Deal the cards 
-    for _ in range(0 , 2):
-        player_obj.draw()
-        dealer_obj.draw()
     
 def parse_hand(hand: list[Card]) -> int:
 
@@ -279,24 +164,4 @@ def parse_hand(hand: list[Card]) -> int:
 
     return hand_value
 
-def check_for_bust(dealer_obj: Dealer, player_obj: Player) -> bool:
-    if any(x > 21 for x in [dealer_obj.value(),player_obj.value()]):
-        return True
-
-def get_higher_hand(dealer_obj: Dealer, player_obj: Player) -> Player | Dealer:
-    if dealer_obj.value() > player_obj.value():
-        return (dealer_obj)
-    else:
-        return (player_obj)
-
-def get_lower_hand(dealer_obj: Dealer, player_obj: Player) -> Player | Dealer:
-    if dealer_obj.value() < player_obj.value():
-        return (dealer_obj)
-    else:
-        return (player_obj)
-
-def check_win_or_push(dealer_obj: Dealer, player_obj: Player) ->  str:
-    NotImplemented
         
-if __name__ == "__main__":
-    main()
