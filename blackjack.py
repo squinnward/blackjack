@@ -7,7 +7,7 @@ import random
 
 def main():
     deck1 = Deck()
-    player1 = Player("Quinn")
+    player1 = Player("player")
     dealer1 = Dealer()
 
     game_should_end = False

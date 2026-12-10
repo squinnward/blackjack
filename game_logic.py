@@ -106,7 +106,7 @@ class Game():
         NotImplemented
 
 
-player = Player("Quinn")
+player = Player("PLAYERSTRING")
 
 game1 = Game(player)
 
