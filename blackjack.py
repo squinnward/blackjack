@@ -69,6 +69,7 @@ class Player:
         self.bet: int = 0
         self.activeDeck: Deck
         self.name = name
+        self.discord_id: int | None = None
 
     def __str__(self):
         return self.name
