@@ -1,11 +1,14 @@
 import discord
+import os
+from dotenv import load_dotenv
+import logging
 
-intents = discord.intents.default()
+load_dotenv()
+
+intents = discord.Intents.default()
 intents.message_content = True
 
 client = discord.Client(intents=intents)
-
-client = discord.Client()
 
 @client.event
 async def on_ready():
@@ -17,6 +20,7 @@ async def on_message(message):
         return
 
     if message.content.startswith('$hello'):
+        print(f'Hello message received from {message.author}\n{message.author.name}#{message.author.discriminator} ({message.author.id})')
         await message.channel.send('Hello!')
 
-client.run('1581016958764318822')
+client.run(os.getenv('BOT_KEY'), log_level=logging.INFO)
