@@ -11,17 +11,20 @@ class GameState:
     player_hand: tuple
     player_value: int
     dealer_hand: tuple
+    dealer_value: int
     deck: Deck
     roundover: bool = False
     payout: int = 0
     winner: Player | Dealer | None = None
 
 class Game():
-    def __init__(self, player_obj):
+    def __init__(self, player_id: int, player_name: str = "Player"):
         self.gameid: uuid = uuid.uuid4().hex
-        self.player: Player = player_obj
+        self.player: Player = Player(discord_id=player_id, player_name=player_name)
         self.dealer: Dealer = Dealer()
         self.deck: Deck = Deck()
+        self.player.set_active_deck(self.deck)
+        self.dealer.set_active_deck(self.deck)
         self.roundover = False
         self.burnt_card: Card = None
         self.winner: Player | Dealer | None = None
@@ -86,6 +89,7 @@ class Game():
             player_hand=tuple(self.player.hand),
             player_value=self.player.value(),
             dealer_hand=tuple(self.dealer.hand),
+            dealer_value=self.dealer.value(),
             deck=self.deck,
             roundover=self.roundover,
             payout=0,
@@ -151,3 +155,14 @@ class Game():
             print("You win!") 
 
 
+class GameManager:
+    def __init__(self):
+        self.games: dict[str, Game] = {}
+
+    def create_game(self, player_obj) -> Game:
+        game = Game(player_obj)
+        self.games[game.gameid] = game
+        return game
+
+    def get_game(self, game_id: str) -> Game | None:
+        return self.games.get(game_id)

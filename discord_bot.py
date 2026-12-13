@@ -1,5 +1,6 @@
 import discord
 import os
+import game_logic
 from dotenv import load_dotenv
 from discord.ext import commands
 import logging
@@ -63,9 +64,10 @@ class BlackjackView(discord.ui.LayoutView):
         )
 
     async def hit(self, interaction: discord.Interaction):
-        #self.game.hit()
+        state = self.game.hit_player()
 
-        self.status.content = "You hit! Here's your updated hand."
+        self.status.content = "You hit! Here's your updated hand:\n" + \
+            f"Your hand: {[card.short_name() for card in state.player_hand]} (Value: {state.player_value})\n"
 
         await interaction.response.edit_message(view=self)
 
@@ -81,7 +83,12 @@ bot = Bot()
 
 @bot.command()
 async def blackjack(ctx: commands.Context):
-    view = BlackjackView(game=None)  # Replace `game=None` with the actual game instance
+    player_id = ctx.author.id
+    player_name = ctx.author.name
+    print(f"Player: {player_id}, Name: {player_name} starts a game of blackjack.")
+    
+    game = game_logic.Game(player_id=player_id, player_name=player_name)
+    view = BlackjackView(game=game)
     await ctx.send(view=view)
 
 

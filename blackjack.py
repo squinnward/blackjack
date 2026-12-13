@@ -26,11 +26,38 @@ class Rank(Enum):
             return 11
         return int(self.value)
 
+    @property
+    def short_rank(self):
+        if self == Rank.ACE:
+            return "A"
+        elif self == Rank.JACK:
+            return "J"
+        elif self == Rank.QUEEN:
+            return "Q"
+        elif self == Rank.KING:
+            return "K"
+        elif self == Rank.TEN:
+            return "10"
+        else:
+            return str(self.value)
+
+
 class Suit(Enum):
     HEARTS = 1
     DIAMONDS = 2
     SPADES = 3
     CLUBS = 4
+
+    @property
+    def short_suit(self):
+        if self == Suit.HEARTS:
+            return "♥"
+        elif self == Suit.DIAMONDS:
+            return "♦"
+        elif self == Suit.SPADES:
+            return "♠"
+        elif self == Suit.CLUBS:
+            return "♣"
 
 @dataclass(frozen=True)
 class Card:
@@ -38,7 +65,10 @@ class Card:
     suit: Suit
     def name(self) -> str:
         return f"{self.rank.name.title()} of {self.suit.name.title()}"
-    
+
+    def short_name(self) -> str:
+        return f"{self.rank.short_rank}{self.suit.short_suit}"
+
     def value(self):
         return self.rank.blackjack_value
     
@@ -63,13 +93,13 @@ class Deck:
         self.cards.append(card)
     
 class Player:
-    def __init__(self, name: str):
+    def __init__(self, discord_id: int, player_name: str = "Player"):
         self.hand: list[Card] = []
         self.money: int = 100
         self.bet: int = 0
         self.activeDeck: Deck
-        self.name = name
-        self.discord_id: int | None = None
+        self.name = player_name
+        self.discord_id: int | None = discord_id
 
     def __str__(self):
         return self.name
