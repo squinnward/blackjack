@@ -1,6 +1,20 @@
 from blackjack import *
 import random
 import uuid
+from dataclasses import dataclass
+
+
+
+@dataclass
+class GameState:
+    game_id: uuid
+    player_hand: tuple
+    player_value: int
+    dealer_hand: tuple
+    deck: Deck
+    roundover: bool = False
+    payout: int = 0
+    winner: Player | Dealer | None = None
 
 class Game():
     def __init__(self, player_obj):
@@ -10,6 +24,7 @@ class Game():
         self.deck: Deck = Deck()
         self.roundover = False
         self.burnt_card: Card = None
+        self.winner: Player | Dealer | None = None
         
 
     def setup(self):
@@ -62,14 +77,32 @@ class Game():
 
                 
                 elif player_input.lower().strip() == "s":
-                    while self.dealer.value() < 17 and self.roundover == False:
-                        print("Dealer Draws...")
-                        self.dealer.draw()
-                        self.dealer.reveal()
-                    self.round_end()
-                    self.roundover = True
+                    self.stand_player()
                     break
 
+    def get_game_state(self) -> GameState:
+        return GameState(
+            game_id=self.gameid,
+            player_hand=tuple(self.player.hand),
+            player_value=self.player.value(),
+            dealer_hand=tuple(self.dealer.hand),
+            deck=self.deck,
+            roundover=self.roundover,
+            payout=0,
+            winner=self.winner
+        )
+
+    def stand_player(self)  -> GameState:
+        while self.dealer.value() < 17 and self.roundover == False:
+            self.dealer.draw()
+            self.dealer.reveal()
+        self.round_end()
+        self.roundover = True
+        return
+    
+    def hit_player(self) -> GameState:
+        self.player.draw()
+        return self.get_game_state()
 
     def check_for_21(self):
         if any(x == 21 for x in [self.dealer.value(),self.player.value()]):
