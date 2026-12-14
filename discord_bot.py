@@ -20,19 +20,43 @@ class Bot(commands.Bot):
         print(f'Logged in as {self.user} (ID: {self.user.id})')
         print('------')
 
+class GameOverView(discord.ui.LayoutView):
+    def __init__(self, game_state: game_logic.GameState):
+        super().__init__(timeout=180)
+        self.game_state = game_state
+        self.status = discord.ui.TextDisplay(content=
+            "## Round Over!\n" + f"{self.game_state.message}\n"
+            f"Your bet ${self.game_state.player_bet}\n"
+            f"Dealer's hand: {', '.join(f"`{card.short_name()}`" for card in self.game_state.dealer_hand)} (Value: {self.game_state.dealer_value})\n"
+            f"Your hand: {', '.join(f"`{card.short_name()}`" for card in self.game_state.player_hand)} (Value: {self.game_state.player_value})\n"
+        )
 
+        if self.game_state.win == True:
+            accent_color = 0x009900
+        else:
+            accent_color = 0xBC1140
 
-
+        self.add_item(
+                    discord.ui.Container(
+                        self.status,
+                        accent_colour=accent_color
+                    )
+                    
+                )
+        
 class BlackjackView(discord.ui.LayoutView):
-    def __init__(self, game):
+    def __init__(self, game: game_logic.Game):
         super().__init__(timeout=180)
 
         self.game = game
+        self.state = self.game.get_game_state()
 
         # Display
-        self.status = discord.ui.TextDisplay(
-            "# BLACKJACK TIME\n"
-            "Here's your hand, and the dealer's hand."
+        self.status = discord.ui.TextDisplay(content=
+            "## BLACKJACK TIME\n"
+            f"Your bet ${self.state.player_bet}\n"
+            f"Dealer's Showing:`{self.state.dealer_hand[0].short_name()}`\n"
+            f"Your hand: {', '.join(f"`{card.short_name()}`" for card in self.state.player_hand)} (Value: {self.state.player_value})\n"
         )
 
         # Buttons
@@ -63,33 +87,93 @@ class BlackjackView(discord.ui.LayoutView):
             )
         )
 
+
+
     async def hit(self, interaction: discord.Interaction):
-        state = self.game.hit_player()
+        self.state: game_logic.GameState = self.game.hit_player()
 
-        self.status.content = "You hit! Here's your updated hand:\n" + \
-            f"Your hand: {[card.short_name() for card in state.player_hand]} (Value: {state.player_value})\n"
+        self.status.content = (
+            f"Your bet ${self.state.player_bet}\n"
+            f"Dealer's Showing:`{self.state.dealer_hand[0].short_name()}`\n"
+            f"Your hand: {', '.join(f"`{card.short_name()}`" for card in self.state.player_hand)} (Value: {self.state.player_value})\n"
+        )
 
+        if self.state.roundover == True:
+            await interaction.response.edit_message(view=GameOverView(self.state))
+            return
+        
         await interaction.response.edit_message(view=self)
+
 
     async def stand(self, interaction: discord.Interaction):
-        #self.game.stand()
-
-        self.status.content = "You stood!"
-
-        await interaction.response.edit_message(view=self)
-
+        self.state: game_logic.GameState = self.game.stand_player()
+        
+        if self.state.roundover == True:
+            await interaction.response.edit_message(view=GameOverView(self.state))
+            return
 
 bot = Bot()
 
 @bot.command()
-async def blackjack(ctx: commands.Context):
-    player_id = ctx.author.id
-    player_name = ctx.author.name
-    print(f"Player: {player_id}, Name: {player_name} starts a game of blackjack.")
+async def blackjack(ctx: commands.Context, bet: str = ""):
+    #Store Player ID and Name
+    player_id = int(ctx.author.id)
+    player_name = str(ctx.author.name)
+    player_money: int = 100
+    bet_verified = False
     
-    game = game_logic.Game(player_id=player_id, player_name=player_name)
-    view = BlackjackView(game=game)
-    await ctx.send(view=view)
+    if bet_verified == False:
+        while bet == "":
+            def check(message: discord.Message):
+                # Ensure the reply is from the same user in the same channel
+                return message.author == ctx.author and message.channel == ctx.channel
+            
+            await ctx.send("How much you want to bet. (You can also say\"pls blackjack x\")", ephemeral=True)
+
+            try:
+                reply = await bot.wait_for("message", check=check, timeout=30.0)
+                bet = reply.content
+            except:
+                await ctx.send("You broke me")
+                return
+
+        
+        
+        try:
+            int(bet)
+        except ValueError:
+            await ctx.send("In numerals, please")
+            return
+                
+
+        if int(bet) > player_money:
+            await ctx.send(f"In your dreams. You only have ${player_money}")
+            return
+        elif int(bet) < 0:
+            await ctx.send(f"Nice Try.")
+            return
+        elif int(bet) == 0:
+            await ctx.send("Nah, you gotta have SOME skin in the game")
+            return
+
+        elif int(bet) <= player_money:
+            player_money -= int(bet)
+            bet_verified = True
+
+    
+    #Start the game
+    game_manager = game_logic.GameManager()
+    game = game_manager.create_game(discord_id=player_id, player_name=player_name, player_bet=int(bet))
+    bj_view = BlackjackView(game=game)
+    print(f"Player: {player_id}, Name: {player_name} starts a game of blackjack. UUID {game.gameid}")
+
+    #check for dealer natural 21
+    if game.check_for_round_end() == True:
+        game.round_end()
+        await ctx.send(view=GameOverView(game.get_game_state()))
+        return
+    
+    await ctx.send(view=bj_view)
 
 
 bot.run(os.getenv('BOT_KEY'), log_level=logging.INFO)

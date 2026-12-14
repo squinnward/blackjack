@@ -13,9 +13,12 @@ class GameState:
     dealer_hand: tuple
     dealer_value: int
     deck: Deck
-    roundover: bool = False
-    payout: int = 0
-    winner: Player | Dealer | None = None
+    roundover: bool
+    payout: int
+    message: str
+    win: bool
+    player_bet: int
+    
 
 class Game():
     def __init__(self, player_id: int, player_name: str = "Player"):
@@ -27,33 +30,16 @@ class Game():
         self.dealer.set_active_deck(self.deck)
         self.roundover = False
         self.burnt_card: Card = None
-        self.winner: Player | Dealer | None = None
+        self.win: bool = False
+        self.message: str = "you shouldn't be seeing this"
+        self.player_bet: int = 0
         
 
     def setup(self):
-        print("Excellent")
-        print(f"Game ID:{self.gameid}")
-        self.dealer.set_active_deck(self.deck)
-        self.player.set_active_deck(self.deck)
-        self.dealer.return_cards_to_deck()
-        self.player.return_cards_to_deck()
-        if self.burnt_card:
-            self.deck.append(self.burnt_card)
-            self.burnt_card = None
-
-        print("Shuffling...")
         self.deck.shuffle()
-        #Burn 1
-        print("Burning a card...")
-        self.burnt_card = self.deck.draw()
-        print("OKAY!")
-        # Collect bets
-        print("How much you wanna bet?")
-        self.player.get_player_bet()
-        # Deal the cards 
-        for _ in range(0 , 2):
+        for _ in range (0, 2):
+            self.dealer.draw()
             self.player.draw()
-            self.dealer.draw()   
 
     
     def play(self):
@@ -93,19 +79,22 @@ class Game():
             deck=self.deck,
             roundover=self.roundover,
             payout=0,
-            winner=self.winner
+            win=self.win,
+            message=self.message,
+            player_bet=self.player_bet
         )
 
     def stand_player(self)  -> GameState:
-        while self.dealer.value() < 17 and self.roundover == False:
+        while self.dealer.value() <= 17:
             self.dealer.draw()
-            self.dealer.reveal()
+        
         self.round_end()
-        self.roundover = True
-        return
+        return self.get_game_state()
     
     def hit_player(self) -> GameState:
         self.player.draw()
+        if self.check_for_round_end():
+            self.round_end()
         return self.get_game_state()
 
     def check_for_21(self):
@@ -130,37 +119,47 @@ class Game():
 
     def round_end(self):
         self.roundover = True
-        self.dealer.reveal()
-        self.player.show()
+        # self.dealer.reveal()
+        # self.player.show()
 
         if self.player.value() == self.dealer.value():
-            print("Push, here's your bet back")
+            self.message = "Push, here's your bet back"
+            self.win = True
 
         elif self.dealer.value() == 21 and len(self.dealer.hand) == 2:
-            print(f"Dealer wins, I'll be taking that ${self.player.bet}")
+            self.message = (f"Tough luck, hate to see it. You lose ${self.player_bet}")
+            self.win = False
 
         elif self.player.value() == 21 and len(self.player.hand) == 2:
-            print(f"BLACKJACK BABY")
+            self.message = (f"BLACKJACK BABY!! You win ${self.player_bet * 1.5}")
+            self.win = True
 
         elif self.player.value() > 21:
-            print("You've Busted")
+            self.message = (f"You've Busted, I'll be taking that ${self.player_bet}")
+            self.win = False
 
         elif self.dealer.value() > 21:
-            print("Dealer busted, you win!")
+            self.message = (f"Dealer busted, you win! Winnings: {self.player_bet}")
+            self.win = True
 
         elif self.dealer.value() > self.player.value():
-            print("Dealer Wins!")
+            self.message = (f"Dealer Wins! I'll be taking that ${self.player_bet}")
+            self.win = False
 
         elif self.player.value() > self.dealer.value():
-            print("You win!") 
-
+            self.message = (f"You win! Winnings: {self.player_bet}") 
+            self.win = True
 
 class GameManager:
     def __init__(self):
         self.games: dict[str, Game] = {}
 
-    def create_game(self, player_obj) -> Game:
-        game = Game(player_obj)
+    def create_game(self, discord_id: int, player_name: str, player_bet: int) -> Game:
+        game = Game(discord_id, player_name)
+        game.player_bet = player_bet
+
+        game.setup()
+
         self.games[game.gameid] = game
         return game
 

@@ -16,8 +16,8 @@ def show_game_state(game: Game):
     print(f"Dealer Value: {state.dealer_value}")
     print(f"Round Over: {state.roundover}")
     print(f"Payout: {state.payout}")
-    if state.winner:
-        print(f"Winner: {state.winner.name}")
+    if state.win_or_lose:
+        print(f"Winner: {state.win_or_lose.name}")
     else:
         print("Winner: None")
 
