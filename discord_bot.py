@@ -1,6 +1,7 @@
 import discord
 import os
 import game_logic
+import sql_helpers
 from dotenv import load_dotenv
 from discord.ext import commands
 import logging
@@ -29,6 +30,7 @@ class GameOverView(discord.ui.LayoutView):
             f"Your bet ${self.game_state.player_bet}\n"
             f"Dealer's hand: {', '.join(f"`{card.short_name()}`" for card in self.game_state.dealer_hand)} (Value: {self.game_state.dealer_value})\n"
             f"Your hand: {', '.join(f"`{card.short_name()}`" for card in self.game_state.player_hand)} (Value: {self.game_state.player_value})\n"
+            f"Your new balance:${sql_helpers.get_account_balance(self.game_state.player.discord_id)}"
         )
 
         if self.game_state.win == True:
@@ -119,7 +121,12 @@ async def blackjack(ctx: commands.Context, bet: str = ""):
     #Store Player ID and Name
     player_id = int(ctx.author.id)
     player_name = str(ctx.author.name)
-    player_money: int = 100
+    player_account = sql_helpers.get_account(player_id)
+    if player_account == None:
+        sql_helpers.create_account(player_id)
+        player_account = sql_helpers.get_account(player_id)
+
+
     bet_verified = False
     
     if bet_verified == False:
@@ -146,8 +153,8 @@ async def blackjack(ctx: commands.Context, bet: str = ""):
             return
                 
 
-        if int(bet) > player_money:
-            await ctx.send(f"In your dreams. You only have ${player_money}")
+        if int(bet) > player_account.balance:
+            await ctx.send(f"In your dreams. You only have ${player_account.balance}")
             return
         elif int(bet) < 0:
             await ctx.send(f"Nice Try.")
@@ -156,8 +163,7 @@ async def blackjack(ctx: commands.Context, bet: str = ""):
             await ctx.send("Nah, you gotta have SOME skin in the game")
             return
 
-        elif int(bet) <= player_money:
-            player_money -= int(bet)
+        elif int(bet) <= player_account.balance:
             bet_verified = True
 
     

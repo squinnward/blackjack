@@ -93,13 +93,13 @@ class Deck:
         self.cards.append(card)
     
 class Player:
-    def __init__(self, discord_id: int, player_name: str = "Player"):
+    def __init__(self, discord_id: str, player_name: str = "Player"):
         self.hand: list[Card] = []
         self.money: int = 100
         self.bet: int = 0
         self.activeDeck: Deck
         self.name = player_name
-        self.discord_id: int | None = discord_id
+        self.discord_id: str = discord_id
 
     def __str__(self):
         return self.name

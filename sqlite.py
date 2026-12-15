@@ -1,26 +1,32 @@
 import sqlite3
 import time
+from datetime import datetime
 from blackjack import Player
 
 start = time.perf_counter()
 
 squinnward = Player("squinnward")
 squinnward.discord_id = 123456789
+now = datetime.now()
 
 with sqlite3.connect('blackjack.db') as conn:
     cursor = conn.cursor()
-    # cursor.execute('''CREATE TABLE IF NOT EXISTS player (id INTEGER PRIMARY KEY, discord_id TEXT, cash INTEGER, nickname TEXT)''')
-    # cursor.execute('''INSERT INTO player (discord_id, cash, nickname) VALUES (?, ?, ?)''', ('134343143411341343', 100, 'Alice'))
+    cursor.execute('''CREATE TABLE IF NOT EXISTS players (
+        discord_id TEXT NOT NULL PRIMARY KEY,
+        balance INTEGER NOT NULL DEFAULT 1000, 
+        created_at TEXT NOT NULL )''')
+   
     
-    cursor.execute("INSERT INTO player (discord_id, cash, nickname) VALUES (?, ?, ?)", (squinnward.discord_id, squinnward.money, squinnward.name))
-    conn.commit()
+    # cursor.execute("INSERT INTO players (discord_id, balance, created_at) VALUES (?, ?, ?)", (squinnward.discord_id, squinnward.money, now))
+    # conn.commit()
 
-    cursor.execute('SELECT * FROM player')
+    cursor.execute('SELECT * FROM players')
     rows = cursor.fetchall()
     for row in rows:
         print(row)
+    
 
-    import time
+    
 
 
 
