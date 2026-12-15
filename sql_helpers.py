@@ -34,10 +34,8 @@ def update_account_balance(discord_id: str, amount: int) -> None:
         cur = conn.cursor()
         cur.execute("SELECT * FROM players WHERE discord_id = ?", (discord_id,))
         result = cur.fetchone()
-        current_balance: int = result[1]
-        print(type(result[1]))
+        current_balance: int = result[1]        
         new_balance: int = (current_balance + amount)
-        print(new_balance)
         cur.execute("UPDATE players SET balance = ? WHERE discord_id = ?",(new_balance, discord_id))
         conn.commit()
 

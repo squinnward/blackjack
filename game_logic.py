@@ -132,32 +132,32 @@ class Game():
 
         elif self.dealer.value() == 21 and len(self.dealer.hand) == 2:
             self.message = (f"Tough luck, hate to see it. You lose ${self.player_bet}")
-            sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(self.player_bet * -1))
+            sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(int(self.player_bet * -1)))
             self.win = False
 
         elif self.player.value() == 21 and len(self.player.hand) == 2:
-            self.message = (f"BLACKJACK BABY!! You win ${self.player_bet * 1.5}")
-            sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(self.player_bet * 1.5))
+            self.message = (f"BLACKJACK BABY!! You win ${int(self.player_bet * 1.5)}")
+            sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(int(self.player_bet * 1.5)))
             self.win = True
 
         elif self.player.value() > 21:
             self.message = (f"You've Busted, I'll be taking that ${self.player_bet}")
-            sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(self.player_bet * -1))
+            sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(int(self.player_bet * -1)))
             self.win = False
 
         elif self.dealer.value() > 21:
             self.message = (f"Dealer busted, you win! Winnings: {self.player_bet}")
-            sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(self.player_bet))
+            sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(int(self.player_bet)))
             self.win = True
 
         elif self.dealer.value() > self.player.value():
             self.message = (f"Dealer Wins! I'll be taking that ${self.player_bet}")
-            sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(self.player_bet * -1))
+            sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(int(self.player_bet * -1)))
             self.win = False
 
         elif self.player.value() > self.dealer.value():
             self.message = (f"You win! Winnings: {self.player_bet}") 
-            sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(self.player_bet))
+            sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(int(self.player_bet)))
             self.win = True
 
 class GameManager:

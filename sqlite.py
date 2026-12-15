@@ -16,9 +16,10 @@ with sqlite3.connect('blackjack.db') as conn:
         balance INTEGER NOT NULL DEFAULT 1000, 
         created_at TEXT NOT NULL )''')
    
-    
+    cursor.execute("UPDATE players SET balance = ? WHERE discord_id = ?", (1000000, 215149644764807169))
     # cursor.execute("INSERT INTO players (discord_id, balance, created_at) VALUES (?, ?, ?)", (squinnward.discord_id, squinnward.money, now))
-    # conn.commit()
+    conn.commit()
+
 
     cursor.execute('SELECT * FROM players')
     rows = cursor.fetchall()

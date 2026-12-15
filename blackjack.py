@@ -194,5 +194,3 @@ def parse_hand(hand: list[Card]) -> int:
         ace_counter -= 1
 
     return hand_value
-
-        
