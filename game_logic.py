@@ -2,6 +2,7 @@ from blackjack import *
 import random
 import uuid
 import sql_helpers
+from datetime import datetime
 from dataclasses import dataclass
 
 
@@ -19,7 +20,7 @@ class GameState:
     roundover: bool
     payout: int
     message: str
-    win: bool
+    win: str
     player_bet: int
     
 
@@ -123,42 +124,61 @@ class Game():
 
     def round_end(self):
         self.roundover = True
-        # self.dealer.reveal()
-        # self.player.show()
 
         if self.player.value() == self.dealer.value():
             self.message = "Push, here's your bet back"
-            self.win = True
+            self.win = "p"
+            
 
         elif self.dealer.value() == 21 and len(self.dealer.hand) == 2:
-            self.message = (f"Tough luck, hate to see it. You lose ${self.player_bet}")
-            sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(int(self.player_bet * -1)))
-            self.win = False
+            self.message = (f"Tough luck, hate to see it. You lose ${self.player_bet:,}")
+            self.payout = self.player_bet * -1
+            self.win = "n"
+            
 
         elif self.player.value() == 21 and len(self.player.hand) == 2:
-            self.message = (f"BLACKJACK BABY!! You win ${int(self.player_bet * 1.5)}")
-            sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(int(self.player_bet * 1.5)))
-            self.win = True
+            self.message = (f"BLACKJACK BABY!! You win ${int(self.player_bet * 1.5):,}")
+            self.payout = int(self.player_bet * 1.5)
+            self.win = "y"
+            
 
         elif self.player.value() > 21:
-            self.message = (f"You've Busted, I'll be taking that ${self.player_bet}")
-            sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(int(self.player_bet * -1)))
-            self.win = False
+            self.message = (f"You've Busted, I'll be taking that ${self.player_bet:,}")
+            self.payout = self.player_bet * -1
+            self.win = "n"
 
         elif self.dealer.value() > 21:
-            self.message = (f"Dealer busted, you win! Winnings: {self.player_bet}")
-            sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(int(self.player_bet)))
-            self.win = True
+            self.message = (f"Dealer busted, you win! Winnings: ${self.player_bet:,}")
+            self.payout = self.player_bet
+            self.win = "y"
 
         elif self.dealer.value() > self.player.value():
-            self.message = (f"Dealer Wins! I'll be taking that ${self.player_bet}")
-            sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(int(self.player_bet * -1)))
-            self.win = False
+            self.message = (f"Dealer Wins! I'll be taking that ${self.player_bet:,}")
+            self.payout = self.player_bet * -1
+            self.win = "n"
 
         elif self.player.value() > self.dealer.value():
-            self.message = (f"You win! Winnings: {self.player_bet}") 
-            sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(int(self.player_bet)))
-            self.win = True
+            self.payout = self.player_bet
+            self.message = (f"You win! Winnings: ${self.payout:,}") 
+            self.win = "y"
+
+        
+        self.log_game_state()
+
+
+
+    def log_game_state(self) -> None:
+        game_end_state = self.get_game_state()
+        finished_game_obj: sql_helpers.FinishedGame = sql_helpers.FinishedGame(
+            game_end_state.game_id,
+            game_end_state.player.discord_id,
+            game_end_state.player_bet,
+            self.win,
+            self.payout,
+            datetime.now()
+        )
+        sql_helpers.update_account_balance(discord_id=self.player.discord_id, amount=(int(self.payout)))
+        sql_helpers.log_game(finished_game_obj)
 
 class GameManager:
     def __init__(self):

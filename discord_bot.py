@@ -28,18 +28,20 @@ class GameOverView(discord.ui.LayoutView):
         self.game_state = game_state
         self.status = discord.ui.TextDisplay(content=
             "## Round Over!\n" + f"{self.game_state.message}\n"
-            f"Your bet ${self.game_state.player_bet}\n"
+            f"Your bet ${self.game_state.player_bet:,}\n"
             f"Dealer's hand: {', '.join(f"`{card.short_name()}`" for card in self.game_state.dealer_hand)} "
             f"(Value: {self.game_state.dealer_value})\n"
             f"Your hand: {', '.join(f"`{card.short_name()}`" for card in self.game_state.player_hand)} "
             f"(Value: {self.game_state.player_value})\n"
-            f"Your new balance:${sql_helpers.get_account_balance(self.game_state.player.discord_id)}"
+            f"Your new balance:${int(sql_helpers.get_account_balance(self.game_state.player.discord_id)):,}"
         )
-
-        if self.game_state.win is True:
+        
+        if self.game_state.win == "y":
             accent_color = 0x009900
-        else:
+        elif self.game_state.win == "n":
             accent_color = 0xBC1140
+        else:
+            accent_color = 0x808080 
 
         self.add_item(
                     discord.ui.Container(
@@ -58,7 +60,7 @@ class BlackjackView(discord.ui.LayoutView):
         # Display
         self.status = discord.ui.TextDisplay(content=
             "## BLACKJACK TIME\n"
-            f"Your bet ${self.state.player_bet}\n"
+            f"Your bet ${self.state.player_bet:,}\n"
             f"Dealer's Showing:`{self.state.dealer_hand[0].short_name()}`\n"
             f"Your hand: {', '.join(f"`{card.short_name()}`" for card in self.state.player_hand)} "
             f"(Value: {self.state.player_value})\n"
@@ -96,7 +98,7 @@ class BlackjackView(discord.ui.LayoutView):
         if self.interaction_check(interaction):
             self.state: game_logic.GameState = self.game.hit_player()
             self.status.content = (
-                f"Your bet ${self.state.player_bet}\n"
+                f"Your bet ${self.state.player_bet:,}\n"
                 f"Dealer's Showing:`{self.state.dealer_hand[0].short_name()}`\n"
                 f"Your hand: {', '.join(f"`{card.short_name()}`" for card in self.state.player_hand)} "
                 f"(Value: {self.state.player_value})\n"
@@ -126,6 +128,8 @@ class BlackjackView(discord.ui.LayoutView):
         return True
 
 bot = Bot()
+
+
 
 @bot.command()
 async def blackjack(ctx: commands.Context, bet: str = ""):
@@ -158,7 +162,8 @@ async def blackjack(ctx: commands.Context, bet: str = ""):
             await ctx.send("In numerals, please")
             return             
         if int(bet) > player_account.balance:
-            await ctx.send(f"In your dreams. You only have ${player_account.balance}")           
+            await ctx.send(f"In your dreams. You only have ${player_account.balance:,}")
+            return        
         elif int(bet) < 0:
             await ctx.send("Nice Try.")
             return
@@ -184,6 +189,14 @@ async def blackjack(ctx: commands.Context, bet: str = ""):
 
     
     await ctx.send(view=bj_view)
+
+
+@bot.command()
+async def balance(ctx: commands.Context):
+    player_id = str(ctx.author.id)
+    player_balance = sql_helpers.get_account_balance(player_id)
+    await ctx.send(f"You have ${int(player_balance):,}")
+
 
 
 bot.run(os.getenv('BOT_KEY'), log_level=logging.INFO)
